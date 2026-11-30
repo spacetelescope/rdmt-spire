@@ -1,7 +1,8 @@
 """Verify parameter selection without accessing AWS or the database."""
 
+from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 
@@ -44,14 +45,13 @@ def test_ingest_selects_only_relevant_parameters(monkeypatch, file_type, queue):
     fetch.assert_called_once_with(AWS_PARAMETER_PATH, expected_parameters=expected)
 
 
-def test_ingest_batch_only_requests_database_parameters(monkeypatch):
+def test_ingest_batch_reports_not_implemented():
     fetch = Mock(side_effect=RuntimeError("stop after parameter selection"))
-    monkeypatch.setattr(ingest, "fetch_parameters_from_path", fetch)
 
-    with pytest.raises(RuntimeError, match="stop after parameter selection"):
+    with pytest.raises(NotImplementedError, match=r"ingest_batch\(\) is not yet implemented"):
         ingest.ingest_batch([], [])
 
-    fetch.assert_called_once_with(AWS_PARAMETER_PATH, expected_parameters=AWS_DBS)
+    fetch.assert_not_called()
 
 
 def test_metadata_check_only_requests_supported_queues(monkeypatch):
@@ -80,7 +80,8 @@ def test_monitor_selects_reference_bucket_only_when_needed(monkeypatch, monitor_
     fetch = Mock(side_effect=RuntimeError("stop after parameter selection"))
     monkeypatch.setattr(monitor, "fetch_parameters_from_path", fetch)
     monkeypatch.setattr(monitor, "load_s3_object", Mock())
-    monkeypatch.setattr(monitor.asdf, "open", Mock())
+    opened_asdf = MagicMock()
+    monkeypatch.setattr(monitor.asdf, "open", Mock(return_value=opened_asdf))
     message = {
         MessageKeys.ARCHIVE_BUCKET: "bucket",
         MessageKeys.ARCHIVE_OBJECT_KEY: "key",
@@ -92,6 +93,37 @@ def test_monitor_selects_reference_bucket_only_when_needed(monkeypatch, monitor_
         monitor.monitor_function(message)
 
     fetch.assert_called_once_with(AWS_PARAMETER_PATH, expected_parameters=AWS_DBS + extra_parameters)
+
+
+@pytest.mark.parametrize(
+    "monitor_name",
+    [MonitorGroupName.SOURCE_CATALOG, MonitorGroupName.ASTROMETRY],
+)
+def test_monitor_config_includes_bundled_calibration_data(monitor_name):
+    message = {
+        MessageKeys.MONITOR_NAME: monitor_name,
+        MessageKeys.L4_ARCHIVE_BUCKET: "l4-bucket",
+        MessageKeys.L4_ARCHIVE_OBJECT_KEY: "catalog.asdf",
+    }
+
+    config = monitor.generate_monitor_config(message, {REFERENCE_DATA_BUCKET: "reference-bucket"})
+    local_data_dir = Path(__file__).resolve().parent.parent / "rdmt_data"
+
+    assert config == {
+        monitor_name: {
+            "BUNDLED_DATA_DIR": str(local_data_dir),
+            "REFERENCE_DATA_DIR": "s3://reference-bucket",
+            "L4_ARCHIVE_DIR": "s3://l4-bucket",
+            "L4_ARCHIVE_OBJECT_KEY": "catalog.asdf",
+        }
+    }
+    for filename in (
+        "zero_points_20260401.ecsv",
+        "filter_parameters.ecsv",
+        "internal_thermal_backgrounds.ecsv",
+        "zodiacal_light.ecsv",
+    ):
+        assert (Path(config[monitor_name]["BUNDLED_DATA_DIR"]) / "roman_technical_information" / filename).is_file()
 
 
 @pytest.mark.parametrize(
