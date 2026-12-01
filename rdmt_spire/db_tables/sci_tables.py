@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 
 import numpy as np
-from sqlalchemy import Boolean, DateTime, Integer, String, Float
+from sqlalchemy import Boolean, DateTime, Float, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..constants import photoastro_constants, source_catalog_constants

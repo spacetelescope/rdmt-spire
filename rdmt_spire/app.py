@@ -9,7 +9,6 @@ from .lambdas.ingest import ingest_batch, ingest_single
 from .lambdas.metadata_check import metadata_check_function
 from .lambdas.monitor import monitor_function
 from .lambdas.report import report_function
-from .utilities.utils import parse_dmd_timestamp
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)

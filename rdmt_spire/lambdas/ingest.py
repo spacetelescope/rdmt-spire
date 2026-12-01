@@ -1,6 +1,6 @@
 import json
 import logging
-from datetime import datetime, timezone, timedelta
+from datetime import timedelta
 
 import boto3
 from sqlalchemy import select
@@ -26,7 +26,11 @@ from ..constants.lambdas import (
     ProcessingAction,
 )
 from ..db_tables.gw_tables import L1GuideWindowMetaTable, L1GuideWindowResultsTable
-from ..db_tables.sci_tables import L2ScienceMetaTable, L4SourceCatalogL2MetaTable, L2ScienceResultsTable
+from ..db_tables.sci_tables import (
+    L2ScienceMetaTable,
+    L2ScienceResultsTable,
+    L4SourceCatalogL2MetaTable,
+)
 from ..utilities.aws_utils import fetch_parameters_from_path, get_sqs_url
 from ..utilities.db_utils import connect_to_db
 from ..utilities.utils import get_info_from_filename, parse_dmd_timestamp
@@ -393,21 +397,21 @@ def determine_reprocessing_number(message_dict, previous_meta_row):
             # If the file has a similar file creation time as the last recorded file
             new_file_created_datetime = parse_dmd_timestamp(message_dict[MessageKeys.FILE_CREATION_TIMESTAMP])
             if abs(new_file_created_datetime - previous_meta_row.file_created_datetime) < timedelta(seconds=1):
-                logger.warning(f'File is already in metadata table with the same checksum and similar creation time. Skipping.')
+                logger.warning('File is already in metadata table with the same checksum and similar creation time. Skipping.')
                 rep_num_action = ProcessingAction.SKIP
             # If the file creation time differs significantly but checksums match
             else:
-                logger.warning(f'File has the same checksum as the last recorded file but a different creation time. Copying row with new reprocess number.')
+                logger.warning('File has the same checksum as the last recorded file but a different creation time. Copying row with new reprocess number.')
                 rep_num_action = ProcessingAction.COPY
                 reprocess_num = previous_meta_row.reprocess_number + 1
         # If the checksum does not match the last recorded checksum, proceed with normal processing.
         else:
-            logger.info(f'File has a different checksum than the last recorded file. Proceeding with normal processing.')
+            logger.info('File has a different checksum than the last recorded file. Proceeding with normal processing.')
             rep_num_action = ProcessingAction.PROCESS
             reprocess_num = previous_meta_row.reprocess_number + 1
     # if the file was not previously monitored, proceed with normal processing.
     else:
-        logger.info(f'File has not been previously monitored. Proceeding with normal processing.')
+        logger.info('File has not been previously monitored. Proceeding with normal processing.')
         rep_num_action = ProcessingAction.PROCESS
         reprocess_num = 0
 
@@ -498,28 +502,28 @@ def ingest_batch(message_dicts, notification_datetimes):
 
     """
     raise NotImplementedError("ingest_batch() is not yet implemented.")
-    # Unpack the message attributes into a table class
-    meta_tables = [create_table_class_from_message(md) for md in message_dicts]
-    for i, mt in enumerate(meta_tables):
-        mt.dmd_notify_datetime = notification_datetimes[i]
+    # # Unpack the message attributes into a table class
+    # meta_tables = [create_table_class_from_message(md) for md in message_dicts]
+    # for i, mt in enumerate(meta_tables):
+    #     mt.dmd_notify_datetime = notification_datetimes[i]
 
-    logger.info(f'dmd notify times: {[mt.dmd_notify_datetime for mt in meta_tables]}')
+    # logger.info(f'dmd notify times: {[mt.dmd_notify_datetime for mt in meta_tables]}')
 
-    # Connecting to the database
-    # collect relevant parameters from AWS Parameter Store
-    params = fetch_parameters_from_path(AWS_PARAMETER_PATH, expected_parameters=AWS_DBS)
+    # # Connecting to the database
+    # # collect relevant parameters from AWS Parameter Store
+    # params = fetch_parameters_from_path(AWS_PARAMETER_PATH, expected_parameters=AWS_DBS)
 
-    # Connecting to the database
-    logger.info('connecting to the database')
-    sql_engine = connect_to_db(database_name=params[DB_NAME], secret_name=params[DB_SECRET_NAME])
+    # # Connecting to the database
+    # logger.info('connecting to the database')
+    # sql_engine = connect_to_db(database_name=params[DB_NAME], secret_name=params[DB_SECRET_NAME])
 
-    # Check for instances of the filenames in the metadata tables
-    logger.info('Retrieving previous instances of the files')
-    previous_reprocess_num_list = get_previous_file_reprocess_numbers(sql_engine, meta_tables)
+    # # Check for instances of the filenames in the metadata tables
+    # logger.info('Retrieving previous instances of the files')
+    # previous_reprocess_num_list = get_previous_file_reprocess_numbers(sql_engine, meta_tables)
 
-    logger.info(f'reprocess_nums_list: {previous_reprocess_num_list}')
-    #logger.info('Determining reprocessing number')
-    #for message_dict, meta_table, previous_reprocess_nums in zip(message_dicts, meta_tables,#previous_reprocess_num_list):
+    # logger.info(f'reprocess_nums_list: {previous_reprocess_num_list}')
+    # logger.info('Determining reprocessing number')
+    # for message_dict, meta_table, previous_reprocess_nums in zip(message_dicts, meta_tables,previous_reprocess_num_list):
     #    reprocess_num, rep_num_err = determine_reprocessing_num(message_dict, previous_reprocess_nums)
     #    if rep_num_err is None:
     #        meta_table.reprocess_number = reprocess_num
@@ -528,5 +532,5 @@ def ingest_batch(message_dicts, notification_datetimes):
     #        return {'statusCode': StatusCodes.REPROCESS_NUM_DETERMINATION_FAIL,
     #            'body': [{'error_message': rep_num_err}]}
 
-    return {'statusCode': StatusCodes.NOT_YET_IMPLEMENTED,
-            'body': [{'error_message':'ingest_batch() is not yet implemented.'}]}
+    # return {'statusCode': StatusCodes.NOT_YET_IMPLEMENTED,
+    #         'body': [{'error_message':'ingest_batch() is not yet implemented.'}]}
