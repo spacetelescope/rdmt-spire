@@ -243,10 +243,10 @@ def create_table_class_from_message(message_dict):
         meta_table.archive_bucket = message_dict[MessageKeys.ARCHIVE_BUCKET]
         meta_table.archive_key = message_dict[MessageKeys.ARCHIVE_OBJECT_KEY]
         meta_table.file_created_datetime = datetime.fromisoformat(message_dict[MessageKeys.FILE_CREATION_TIMESTAMP]).replace(tzinfo=timezone.utc)
-        meta_table.reprocess_state = message_dict.get(MessageKeys.REPROCESS_STATE, ReprocessState.PROMPT)
+        meta_table.reprocess_state = message_dict.get(MessageKeys.REPROCESSING_STATE, ReprocessState.PROMPT)
         if meta_table.reprocess_state == ReprocessState.NONE:
             meta_table.reprocess_state = ReprocessState.PROMPT
-        meta_table.reprocess_id = message_dict.get(MessageKeys.REPROCESS_ID)
+        meta_table.reprocess_id = message_dict.get(MessageKeys.REPROCESSING_ID)
 
         exposure_config = L2_SCIENCE_EXPOSURE_CONFIG[exposure_type]
         meta_table.exposure_type = exposure_config["exposure_type"]
