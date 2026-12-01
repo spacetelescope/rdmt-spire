@@ -151,3 +151,8 @@ ESSENTIAL_MONITOR_FROM_EXPOSURE_TYPE = {
     WSM_EXPOSURE: MonitorGroupName.ESSENTIAL_WSM,
     FLAT_EXPOSURE: MonitorGroupName.ESSENTIAL_FLAT,
 }
+
+class ProcessingAction(StrEnum):
+    SKIP = "skip"
+    PROCESS = "process"
+    COPY = "copy"
