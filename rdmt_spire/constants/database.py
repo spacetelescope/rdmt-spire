@@ -1,6 +1,6 @@
 # Define all the fixed string lengths for the database column
 # These numbers were taken from the rad repo on 12/18/25 (before v0.29.0 release)
-from enum import IntEnum
+from enum import IntEnum, StrEnum
 
 FILENAME_LENGTH = 120
 VISIT_ID_LENGTH = 19
@@ -13,6 +13,7 @@ DATA_RELEASE_ID_LENGTH = 16
 EXPOSURE_TYPE_LENGTH = 16 # This has plenty of buffer for future exposure types
 FILE_CHECKSUM_LENGTH = 32 
 TARGET_APERTURE_LENGTH = 16
+REPROCESS_STATE_LENGTH = 16
 
 class MonitorStatus(IntEnum):
     """Integer values stored in monitor ``*_status`` columns."""
@@ -20,3 +21,9 @@ class MonitorStatus(IntEnum):
     NOT_APPLICABLE = -1
     NEEDS_TO_RUN = 0
     COMPLETE = 1
+
+class ReprocessState(StrEnum):
+    PROMPT = 'prompt'
+    REPROCESSED = 'reprocessed'
+    DATA_RELEASE = 'data_release'
+    NONE = 'none'

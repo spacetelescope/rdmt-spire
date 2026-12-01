@@ -122,6 +122,7 @@ class MessageKeys(StrEnum):
     FILE_CREATION_TIMESTAMP = "fileCreationTimestamp"
     FILENAME = "filename"
     REPROCESSING_STATE = "reprocessingState"
+    REPROCESS_ID = "reprocessId"
     EXPOSURE_TYPE = "exposureType"
     CHECKSUM = "checksum"
 

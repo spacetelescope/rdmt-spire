@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 
 import numpy as np
-from sqlalchemy import Boolean, DateTime, Integer, String
+from sqlalchemy import Boolean, DateTime, Integer, String, Float
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..constants import photoastro_constants, source_catalog_constants
@@ -15,10 +15,12 @@ from ..constants.database import (
     FILENAME_LENGTH,
     OBSERVATION_ID_LENGTH,
     OPTICAL_ELEMENT_LENGTH,
+    REPROCESS_STATE_LENGTH,
     SOFTWARE_VERSION_LENGTH,
     TARGET_APERTURE_LENGTH,
     VISIT_ID_LENGTH,
     MonitorStatus,
+    ReprocessState,
 )
 from ..constants.dmd import FileTypes
 from ..utilities.property import Property
@@ -67,6 +69,8 @@ class L2ScienceMetaTable(Base):
     archive_key:            Mapped[str] = mapped_column(String(ARCHIVE_LENGTH)) # from body['archiveObjectKey']
     file_created_datetime:  Mapped[datetime] = mapped_column(DateTime()) # from body['fileCreationTimestamp']
     dmd_notify_datetime:    Mapped[datetime] = mapped_column(DateTime()) # from outer message structure
+    reprocess_state:        Mapped[Optional[str]] = mapped_column(String(REPROCESS_STATE_LENGTH), default=ReprocessState.PROMPT) # from body['reprocessingState']
+    reprocess_id:           Mapped[Optional[str]] = mapped_column(String(DATA_RELEASE_ID_LENGTH)) # from body['reprocessId']
     data_release_id:        Mapped[Optional[str]] = mapped_column(String(DATA_RELEASE_ID_LENGTH))
     file_checksum:          Mapped[Optional[str]] = mapped_column(String(FILE_CHECKSUM_LENGTH)) # from body['checksum']
 
