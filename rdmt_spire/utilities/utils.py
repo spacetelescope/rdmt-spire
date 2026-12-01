@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import re
 import time
 from typing import List
@@ -132,4 +133,10 @@ def get_info_from_filename(filename, file_type):
         raise NotImplementedError(f"File tyle {file_type} is not yet implemented in get_info_from_filename")
     
     return obs_nums
-    
+
+def parse_dmd_timestamp(timestamp_str):
+    """Parse a DMD ISO-8601 timestamp into a naive UTC datetime (DB convention)."""
+    parsed = datetime.fromisoformat(timestamp_str)
+    if parsed.tzinfo is not None:
+        parsed = parsed.astimezone(timezone.utc)
+    return parsed.replace(tzinfo=None)

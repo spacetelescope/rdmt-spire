@@ -9,6 +9,7 @@ from .lambdas.ingest import ingest_batch, ingest_single
 from .lambdas.metadata_check import metadata_check_function
 from .lambdas.monitor import monitor_function
 from .lambdas.report import report_function
+from .utilities.utils import parse_dmd_timestamp
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
@@ -43,7 +44,7 @@ def handler(event: Dict, context: Dict) -> Dict[str, int| List[Dict[Any, Any]]]:
             if MessageKeys.FUNCTION_TYPE not in body.keys():
                 message_dict = json.loads(body['Message'])
                 unix_timestamp = float(event['Records'][0]['attributes']['SentTimestamp'])/1000.0
-                notification_datetime = datetime.fromtimestamp(unix_timestamp, timezone.utc)
+                notification_datetime = datetime.fromtimestamp(unix_timestamp, timezone.utc).replace(tzinfo=None)
                 return ingest_single(message_dict, notification_datetime, aws_account_id)
             elif body[MessageKeys.FUNCTION_TYPE] == FunctionTypes.MONITOR:
                 return monitor_function(body)

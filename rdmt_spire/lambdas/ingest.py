@@ -20,6 +20,7 @@ from ..constants.lambdas import (
     L2_SCIENCE_EXPOSURE_CONFIG,
     VALID_FILE_SUFFIXES,
     VALID_L2_SCIENCE_EXPOSURE_TYPES,
+    FunctionTypes,
     MessageKeys,
     MonitorGroupName,
     ProcessingAction,
@@ -28,7 +29,7 @@ from ..db_tables.gw_tables import L1GuideWindowMetaTable, L1GuideWindowResultsTa
 from ..db_tables.sci_tables import L2ScienceMetaTable, L4SourceCatalogL2MetaTable, L2ScienceResultsTable
 from ..utilities.aws_utils import fetch_parameters_from_path, get_sqs_url
 from ..utilities.db_utils import connect_to_db
-from ..utilities.utils import get_info_from_filename
+from ..utilities.utils import get_info_from_filename, parse_dmd_timestamp
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -117,7 +118,6 @@ def ingest_single(message_dict, notification_datetime, aws_account_id):
     # Determine reprocessing number
     logger.info('Determining reprocessing number.')
     reprocess_number, processing_action = determine_reprocessing_number(message_dict, previous_metadata_rows[0])
-    meta_table.reprocess_number = reprocess_number
 
     if processing_action == ProcessingAction.SKIP:
         logger.info('Processing action is SKIP. Exiting ingestion.')
@@ -131,7 +131,7 @@ def ingest_single(message_dict, notification_datetime, aws_account_id):
     elif processing_action == ProcessingAction.PROCESS:
         logger.info('Processing action is PROCESS. Continuing ingestion.')
         # No action needed, continue with ingestion
-        pass
+        meta_table.reprocess_number = reprocess_number
     else:
         raise ValueError(f"Ingest: Unexpected processing action: {processing_action}")
     
@@ -144,7 +144,7 @@ def ingest_single(message_dict, notification_datetime, aws_account_id):
     logger.info('Successfully wrote new metadata table row.')
     logger.info('Preparing message for monitor queue.')
 
-    message_dict[MessageKeys.FUNCTION_TYPE] = 'monitor'
+    message_dict[MessageKeys.FUNCTION_TYPE] = FunctionTypes.MONITOR
     message_dict[MessageKeys.REPROCESS_NUMBER] = reprocess_number
 
     logger.info('Sending message...')
@@ -242,11 +242,12 @@ def create_table_class_from_message(message_dict):
         meta_table.filename = message_dict[MessageKeys.FILENAME]
         meta_table.archive_bucket = message_dict[MessageKeys.ARCHIVE_BUCKET]
         meta_table.archive_key = message_dict[MessageKeys.ARCHIVE_OBJECT_KEY]
-        meta_table.file_created_datetime = datetime.fromisoformat(message_dict[MessageKeys.FILE_CREATION_TIMESTAMP]).replace(tzinfo=timezone.utc)
+        meta_table.file_created_datetime = parse_dmd_timestamp(message_dict[MessageKeys.FILE_CREATION_TIMESTAMP])
         meta_table.reprocess_state = message_dict.get(MessageKeys.REPROCESSING_STATE, ReprocessState.PROMPT)
         if meta_table.reprocess_state == ReprocessState.NONE:
             meta_table.reprocess_state = ReprocessState.PROMPT
         meta_table.reprocess_id = message_dict.get(MessageKeys.REPROCESSING_ID)
+        meta_table.file_checksum = message_dict.get(MessageKeys.CHECKSUM)
 
         exposure_config = L2_SCIENCE_EXPOSURE_CONFIG[exposure_type]
         meta_table.exposure_type = exposure_config["exposure_type"]
@@ -272,7 +273,8 @@ def create_table_class_from_message(message_dict):
         meta_table.filename = message_dict[MessageKeys.FILENAME]
         meta_table.archive_bucket = message_dict[MessageKeys.ARCHIVE_BUCKET]
         meta_table.archive_key = message_dict[MessageKeys.ARCHIVE_OBJECT_KEY]
-        meta_table.file_created_datetime = datetime.fromisoformat(message_dict[MessageKeys.FILE_CREATION_TIMESTAMP]).replace(tzinfo=timezone.utc)
+        meta_table.file_created_datetime = parse_dmd_timestamp(message_dict[MessageKeys.FILE_CREATION_TIMESTAMP])
+        meta_table.file_checksum = message_dict.get(MessageKeys.CHECKSUM)
 
         # Save metadata from the filename
         obs_info = get_info_from_filename(message_dict[MessageKeys.FILENAME], FileTypes.L1_GUIDE_WINDOW)
@@ -290,6 +292,8 @@ def create_table_class_from_message(message_dict):
         meta_table.filename_l2 = message_dict[MessageKeys.FILENAME].removesuffix("_cat.parquet")+'_cal.asdf'
         meta_table.archive_bucket = message_dict[MessageKeys.ARCHIVE_BUCKET]
         meta_table.archive_key = message_dict[MessageKeys.ARCHIVE_OBJECT_KEY]
+        meta_table.file_checksum = message_dict.get(MessageKeys.CHECKSUM)
+        meta_table.file_created_datetime = parse_dmd_timestamp(message_dict[MessageKeys.FILE_CREATION_TIMESTAMP])
 
     else:
         raise ValueError(f"Ingest: Metadata table cannot be created. Unsupported file type: {message_dict[MessageKeys.FILE_TYPE]}")
@@ -385,11 +389,10 @@ def determine_reprocessing_number(message_dict, previous_meta_row):
     # If file previously monitored
     if previous_meta_row:
         # If the checksum matches the last recorded checksum
-        if message_dict[MessageKeys.CHECKSUM] == previous_meta_row.checksum:
+        if message_dict[MessageKeys.CHECKSUM] == previous_meta_row.file_checksum:
             # If the file has a similar file creation time as the last recorded file
-            new_file_created_datetime = datetime.fromisoformat(message_dict[MessageKeys.FILE_CREATION_TIME]).replace(tzinfo=None)
-            previous_file_created_datetime = datetime.fromisoformat(previous_meta_row.file_creation_time)
-            if abs(new_file_created_datetime - previous_file_created_datetime) < timedelta(seconds=1):
+            new_file_created_datetime = parse_dmd_timestamp(message_dict[MessageKeys.FILE_CREATION_TIMESTAMP])
+            if abs(new_file_created_datetime - previous_meta_row.file_created_datetime) < timedelta(seconds=1):
                 logger.warning(f'File is already in metadata table with the same checksum and similar creation time. Skipping.')
                 rep_num_action = ProcessingAction.SKIP
             # If the file creation time differs significantly but checksums match
@@ -434,21 +437,23 @@ def copy_metadata_and_results_rows(engine, meta_rows_to_copy):
                 results_row_class = L2ScienceResultsTable
             elif isinstance(rc, L1GuideWindowMetaTable):
                 results_row_class = L1GuideWindowResultsTable
+            elif isinstance(rc, L4SourceCatalogL2MetaTable):
+                results_row_class = None
             else:
                 raise ValueError(f'Unsupported metadata row type: {type(rc)}')
-            
-            # find the results table row that corresponds to this metadata row and copy it as well
-            results_row = session.query(results_row_class).filter_by(filename=rc.filename, reprocess_number=rc.reprocess_number).first()
 
             new_reprocess_number = rc.reprocess_number + 1
+            if results_row_class is not None:
+                # find the results table row that corresponds to this metadata row and copy it as well
+                results_row = session.query(results_row_class).filter_by(filename=rc.filename, reprocess_number=rc.reprocess_number).first()
 
-            # if a corresponding results row exists, copy it and update the reprocess number to match metadata row
-            if results_row:
-                make_transient(results_row)
-                results_row.reprocess_number = new_reprocess_number
-                session.add(results_row)
-            else:
-                raise ValueError(f'No corresponding results row found for metadata row with filename: {rc.filename} and reprocess_number: {rc.reprocess_number}')
+                # if a corresponding results row exists, copy it and update the reprocess number to match metadata row
+                if results_row:
+                    make_transient(results_row)
+                    results_row.reprocess_number = new_reprocess_number
+                    session.add(results_row)
+                else:
+                    raise ValueError(f'No corresponding results row found for metadata row with filename: {rc.filename} and reprocess_number: {rc.reprocess_number}')
 
             make_transient(rc)
             rc.reprocess_number = new_reprocess_number

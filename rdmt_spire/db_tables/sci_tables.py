@@ -43,6 +43,8 @@ class L4SourceCatalogL2MetaTable(Base):
     archive_bucket:         Mapped[str] = mapped_column(String(ARCHIVE_LENGTH)) # from body['archiveBucket']
     archive_key:            Mapped[str] = mapped_column(String(ARCHIVE_LENGTH)) # from body['archiveObjectKey']
     file_checksum:          Mapped[Optional[str]] = mapped_column(String(FILE_CHECKSUM_LENGTH)) # from body['checksum']
+    file_created_datetime:  Mapped[Optional[datetime]] = mapped_column(DateTime()) # from body['fileCreationTimestamp']
+    dmd_notify_datetime:    Mapped[Optional[datetime]] = mapped_column(DateTime()) # from outer message structure
 
 
 class L2ScienceMetaTable(Base):
