@@ -38,8 +38,7 @@ class L4SourceCatalogL2MetaTable(Base):
     filename:               Mapped[str] = mapped_column(String(FILENAME_LENGTH), primary_key=True) # body['filename']
     filename_l2:            Mapped[str] = mapped_column(String(FILENAME_LENGTH)) # with suffix changed to '_cal.asdf'
     reprocess_number:       Mapped[int] = mapped_column(Integer(), primary_key=True) # determined from body['reprocessingState]
-    # 0 for prompt (reprocessingState = None), 
-    # +1 for each reprocessing (reprocessingState = 'reprocessed' or 'data_release')
+    # an integer for tracking how often files have been monitored starting at 0 for the first monitoring and increasing by 1 for each subsequent monitoring
     archive_bucket:         Mapped[str] = mapped_column(String(ARCHIVE_LENGTH)) # from body['archiveBucket']
     archive_key:            Mapped[str] = mapped_column(String(ARCHIVE_LENGTH)) # from body['archiveObjectKey']
     file_checksum:          Mapped[Optional[str]] = mapped_column(String(FILE_CHECKSUM_LENGTH)) # from body['checksum']
@@ -54,8 +53,7 @@ class L2ScienceMetaTable(Base):
     # Information from the DMD SNS notification
     filename:               Mapped[str] = mapped_column(String(FILENAME_LENGTH), primary_key=True) # body['filename']
     reprocess_number:       Mapped[int] = mapped_column(Integer(), primary_key=True) # determined from body['reprocessingState]
-    # 0 for prompt (reprocessingState = None), 
-    # +1 for each reprocessing (reprocessingState = 'reprocessed' or 'data_release')
+    # an integer for tracking how often files have been monitored starting at 0 for the first monitoring and increasing by 1 for each subsequent monitoring
     program_number:         Mapped[int] = mapped_column(Integer()) # from filename
     execution_number:       Mapped[int] = mapped_column(Integer()) # from filename
     pass_number:            Mapped[int] = mapped_column(Integer()) # from filename

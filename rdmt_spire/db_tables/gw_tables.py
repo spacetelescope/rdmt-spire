@@ -25,8 +25,7 @@ class L1GuideWindowMetaTable(Base):
     # Information from the DMD SNS notification
     filename:               Mapped[str] = mapped_column(String(FILENAME_LENGTH), primary_key=True) # body['filename']
     reprocess_number:       Mapped[int] = mapped_column(Integer(), primary_key=True) # determined from body['reprocessingState]
-    # 0 for prompt (reprocessingState = None), 
-    # +1 for each reprocessing (reprocessingState = 'reprocessed' or 'data_release')
+    # an integer for tracking how often files have been monitored starting at 0 for the first monitoring and increasing by 1 for each subsequent monitoring
     program_number:         Mapped[int] = mapped_column(Integer()) # from filename
     visit_id:               Mapped[str] = mapped_column(String(VISIT_ID_LENGTH)) # from filename
     gw_acquisition_number:  Mapped[int] = mapped_column(Integer()) # from filename
