@@ -23,6 +23,7 @@ class MonitorStatus(IntEnum):
     COMPLETE = 1
 
 class ReprocessState(StrEnum):
+    """String values representing the reprocessing state of a file. First 3 are strings stored in the database, the NONE value is to match the DMD SNS topic notification for prompt products."""
     PROMPT = 'prompt'
     REPROCESSED = 'reprocessed'
     DATA_RELEASE = 'data_release'
