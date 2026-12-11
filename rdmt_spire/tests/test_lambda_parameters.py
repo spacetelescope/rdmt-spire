@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, Mock
 
 import pytest
 
-from ..constants.dmd import FileTypes, ExposureTypes
+from ..constants.dmd import ExposureTypes, FileTypes
 from ..constants.lambdas import (
     ASTROMETRY_MONITOR_QUEUE,
     AWS_DBS,
