@@ -108,7 +108,7 @@ def ingest_single(message_dict, notification_datetime, aws_account_id):
     if message_dict.get(MessageKeys.FILE_TYPE) == FileTypes.L2_SCIENCE:
         exposure_type = message_dict.get(MessageKeys.EXPOSURE_TYPE)
         if exposure_type is None or exposure_type.upper() not in VALID_EXPOSURE_TYPES:
-            logger.info(f'Exposure type is missing or not valid: {exposure_type}.')
+            logger.info(f'{message_dict.get(MessageKeys.FILENAME)}: Exposure type is missing or not valid: {exposure_type}.')
             return {'statusCode': StatusCodes.INVALID_EXPOSURE_TYPE,
                     'body': [{'error_message': f'Invalid exposure type for file: {message_dict.get(MessageKeys.FILENAME)}.'}]}
 
