@@ -86,6 +86,7 @@ def ingest_single(message_dict, notification_datetime, aws_account_id):
 
     """
 
+    # TODO: this logging setup did not work smoothly on Lambda. Revisit to figure out a reliable way to include the filename in log messages.
     #filename = message_dict.get('filename', '-')
     #safe_filename = filename.replace("%", "%%")
 
