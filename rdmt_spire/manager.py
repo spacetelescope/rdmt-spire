@@ -94,6 +94,11 @@ class MonitorManager:
             self.monitor_objects.append(
                 monitor_source_catalog.SourceCatalogMonitor(self.asdf_file, source_catalog_config))
 
+        elif monitor_name == MonitorGroupName.ESSENTIAL_FLAT:
+            err_message = "MonitorManager: Essential flat monitor not yet implemented."
+            logger.warning(err_message)
+            raise NotImplementedError(err_message)
+
         elif monitor_name == 'noise_1f':
             monitor_noise_1f = import_module("rdmt_spire.monitors.noise_1f")
             self.monitor_objects.append(
