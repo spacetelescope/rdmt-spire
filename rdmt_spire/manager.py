@@ -16,9 +16,8 @@ logger.setLevel(logging.INFO)
 class MonitorManager:
     """
     MonitorManager is the main class that orchestrates the monitors and manages their
-    input and output. It does not raise exception, in order to avoid abrupt termination
-    instead it relies on error status codes for capturing errors. The monitors themselves
-    can raise exceptions.
+    input and output. It raises and exception, when the monitor name is not recognized. 
+    The monitors themselves can raise exceptions.
 
     """
 
