@@ -23,8 +23,8 @@ The monitor reads  `roman.meta`, `roman.track_data`, and `roman.centroid` from t
 
 For background and noise calculations, WSM data use a U-shaped annulus selected
 for the configured optical element and WSM edge. WIM and other non-dark modes
-use a square annulus. Count-rate apertures are a 3-pixel box around the brightest
-WIM pixel or an 8-pixel-long, 3-pixel-wide box around the bright edge of a WSM
+use a square annulus. Count-rate apertures are a 3x3 pixel square box around the brightest
+WIM pixel or an 8x3 pixel box around the bright edge of a WSM
 spectrum. DARK optical elements return no count-rate metrics.
 
 ## Metrics Computed
