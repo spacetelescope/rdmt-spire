@@ -354,9 +354,14 @@ class GuideWindowMonitor(BaseMonitor):
         if "f" in element.lower():
             masks = self._create_wim_brightest_pixel_masks(frame_differences, box_size=box_size)
         # For WSM the mask should be on the edge of the array where the spectrum is
-        else:
+        elif "ism" in element.lower():
             masks = self._create_wsm_brightest_pixel_masks(frame_differences, box_width=box_size)
+        # For dark frames, there is no count_rate so return Nones
+        elif "dark" in element.lower():
+            return None, None, None
 
+        else:
+            raise ValueError(f"Unsupported optical element: {element}")
         count_rates = np.sum(frame_differences * masks, axis=(1,2)) / exposure_time
 
         # calculate the mean and std of the count rates across all frames
@@ -501,9 +506,14 @@ class GuideWindowMonitor(BaseMonitor):
         predicted_fgs_bright_mag = self.asdf_file.tree['roman']['meta']['guide_star']['predicted_fgs_bright_mag']
 
         # Convert predicted magnitudes to corresponding bright/faint count-rate bounds.
-        zero_point = predicted_fgs_mag + 2.5 * np.log10(predicted_count_rate)
-        predicted_bright_count_rate = 10**((zero_point - predicted_fgs_bright_mag) / 2.5)
-        predicted_faint_count_rate = 10**((zero_point - predicted_fgs_faint_mag) / 2.5)
+        # if predicted_count_rate is 0, set predicted_bright_count_rate and predicted_faint_count_rate to 0
+        if predicted_count_rate == 0:
+            predicted_bright_count_rate = 0
+            predicted_faint_count_rate = 0
+        else:
+            zero_point = predicted_fgs_mag + 2.5 * np.log10(predicted_count_rate)
+            predicted_bright_count_rate = 10**((zero_point - predicted_fgs_bright_mag) / 2.5)
+            predicted_faint_count_rate = 10**((zero_point - predicted_fgs_faint_mag) / 2.5)
 
         valid_std_count_rate = self.is_valid_metric("std_count_rate", std_count_rate)
         if valid_std_count_rate:
