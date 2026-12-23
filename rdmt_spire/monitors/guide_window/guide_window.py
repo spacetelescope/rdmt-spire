@@ -354,9 +354,14 @@ class GuideWindowMonitor(BaseMonitor):
         if "f" in element.lower():
             masks = self._create_wim_brightest_pixel_masks(frame_differences, box_size=box_size)
         # For WSM the mask should be on the edge of the array where the spectrum is
-        else:
+        elif "ism" in element.lower():
             masks = self._create_wsm_brightest_pixel_masks(frame_differences, box_width=box_size)
+        # For dark frames, the mask should cover the entire frame
+        elif "dark" in element.lower():
+            masks = np.ones_like(frame_differences, dtype=bool)
 
+        else:
+            raise ValueError(f"Unsupported optical element: {element}")
         count_rates = np.sum(frame_differences * masks, axis=(1,2)) / exposure_time
 
         # calculate the mean and std of the count rates across all frames
