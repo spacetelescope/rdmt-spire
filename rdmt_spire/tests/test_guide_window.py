@@ -182,6 +182,28 @@ def test_calculate_count_rates_returns_finite_metrics():
         assert num_count_rate_outliers >= 0
 
 
+def test_dark_optical_element_has_no_count_rate_metrics():
+    monitor = _build_monitor(
+        num_frames=30,
+        optical_element="DARK",
+        include_centroids=False,
+    )
+    monitor.asdf_file.tree["roman"]["meta"]["guide_star"]["predicted_count_rate"] = 0
+
+    assert monitor.calculate_count_rates() == (None, None, None)
+
+    monitor.run()
+
+    for metric_name in (
+        "mean_count_rate",
+        "std_count_rate",
+        "num_count_rate_outliers",
+    ):
+        card = monitor.get_data_card(metric_name)
+        assert card.data_value is None
+        assert card.evaluation_value is False
+
+
 def test_run_populates_expected_datacards_and_evaluations():
     monitor = _build_monitor(num_frames=300)
 
